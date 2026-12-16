@@ -226,8 +226,12 @@ void world_new_run(void) {
 static void rumble(float s) { R.rumbleT = fmaxf(R.rumbleT, s); }
 
 static void hurt(float fx, float fz) {
+#ifdef TRAILER
+  return;   /* trailer capture: clean takes, no knockback */
+#endif
   if (R.inv > 0 || R.done || R.hp <= 0) return;
-  R.hp--; R.dmg++; R.inv = 1.4f; R.hurtFlash = 0.35f; R.shake = 0.35f;
+  R.hp--;
+  R.dmg++; R.inv = 1.4f; R.hurtFlash = 0.35f; R.shake = 0.35f;
   sfx(SFX_HURT); rumble(0.3f);
   float a = atan2f(P.x - fx, P.z - fz);
   P.vx = sinf(a) * 9; P.vz = cosf(a) * 9; P.vy = 7; P.grounded = false; P.ground = -1;
@@ -509,6 +513,17 @@ static void update_camera(float dt) {
   tx = clampf(tx, -20, 20); tz = clampf(tz, -20, 20.2f); ty = clampf(ty, 1.2f, 14);
   float t = seg_hit(px, py, pz, tx, ty, tz);
   bool pulled = false;
+  /* Something solid between Graul and the lens: before pulling the boom in to a close-up,
+     try craning up over the obstacle (stacked crates, deck walls, pump housings). */
+  if (t < 0.6f) {
+    static const float lifts[2] = {2.4f, 4.8f};
+    for (int i = 0; i < 2; i++) {
+      float cx = px + (tx - px) * 0.85f, cz = pz + (tz - pz) * 0.85f, cy = fminf(ty + lifts[i], 14.5f);
+      float c = seg_hit(px, py, pz, cx, cy, cz);
+      if (c >= 0.95f) { tx = cx; ty = cy; tz = cz; t = 1; break; }
+      if (c > t + 0.2f) { tx = cx; ty = cy; tz = cz; t = c; }
+    }
+  }
   if (t < 1) { float f = fmaxf(0.12f, t - 0.06f); tx = px + (tx - px) * f; ty = py + (ty - py) * f; tz = pz + (tz - pz) * f; pulled = true; }
   /* Never let the camera sit inside Graul: when the boom is short (wall clamp, pull-in,
      or Graul running straight at the lens), lift it so it looks down over his head. */

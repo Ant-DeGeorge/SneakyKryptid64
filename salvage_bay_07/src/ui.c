@@ -125,13 +125,13 @@ static char stingerBuf[400];
 static void build_bill(void) {
   billN = 0;
 #define LINE(name, v) do { snprintf(billNames[billN], 40, "%s", name); billVals[billN++] = (v); } while (0)
-  LINE("Gold crates recovered (3)", 4500);
-  LINE("Contract completion (GOODWILL)", 500);
-  if (R.t < 120) LINE("Fast extraction bonus", 1000);
+  LINE("Gold crates (3)", 4500);
+  LINE("GOODWILL completion", 500);
+  if (R.t < 120) LINE("Fast extraction", 1000);
   if (R.dmg == 0) LINE("Untouched bonus", 1500);
   if (R.leshyBeaten) LINE("Leshy driven off", 2000);
-  if (R.critters) { char b[40]; snprintf(b, 40, "Critters relocated (%d)", R.critters); LINE(b, R.critters * 300); }
-  if (R.kos) { char b[40]; snprintf(b, 40, "Goblin damage claims (%d)", R.kos); LINE(b, -R.kos * 150); }
+  if (R.critters) { char b[40]; snprintf(b, 40, "Critters rehomed (%d)", R.critters); LINE(b, R.critters * 300); }
+  if (R.kos) { char b[40]; snprintf(b, 40, "Goblin damages (%d)", R.kos); LINE(b, -R.kos * 150); }
   if (R.dmg - R.dunk > 0) { char b[40]; snprintf(b, 40, "Suit patching (%d)", R.dmg - R.dunk); LINE(b, -(R.dmg - R.dunk) * 350); }
   if (R.dunk) { char b[40]; snprintf(b, 40, "Coolant decon (%d)", R.dunk); LINE(b, -R.dunk * 250); }
   billNet = 0;
@@ -289,19 +289,23 @@ void ui_state_draw(void) {
     rdpq_sync_pipe();
     TXT(FONT_HUD, ST_GOLD, 28, 34, "CONTRACT: SALVAGE BAY 07");
     TXT(FONT_BODY, ST_CYAN, 28, 50, "CLIENT:^06 GOODWILL   ^02PAY:^06 4,500 cr");
-    TXTW(FONT_BODY, ST_INK, 28, 66, 266, "A freight outpost on the edge of mapped space went quiet. Recover ^01three gold crates^06 and get back through the airlock. Do not open the cargo.");
-    TXTW(FONT_BODY, ST_GREY, 28, 118, 266, "Goblins have caged some critters out there. Not in the contract. Graul says he's freeing them anyway.");
+    TXTW(FONT_BODY, ST_INK, 28, 66, 266, "A freight outpost went quiet. Recover ^01three gold crates^06 and get back through the airlock. Do not open the cargo.");
+    TXTW(FONT_BODY, ST_GREY, 28, 116, 266, "Goblins have caged some critters. Not in the contract. Graul is freeing them anyway.");
     mode_2d();
-    float y = 158;
+    float y = 152;
     blit(SPR_A, 28, y); blit(SPR_B, 100, y); blit(SPR_Z, 172, y); blit(SPR_C, 236, y);
     rdpq_sync_pipe();
     TXT(FONT_SMALL, ST_WHITE, 44, y + 10, "JUMP"); TXT(FONT_SMALL, ST_WHITE, 116, y + 10, "FLAIL");
     TXT(FONT_SMALL, ST_WHITE, 188, y + 10, "BLAST"); TXT(FONT_SMALL, ST_WHITE, 252, y + 10, "CAMERA");
-    TXTW(FONT_SMALL, ST_GREY, 28, y + 26, 266, "Blast a goblin to stun it, then flail it. R re-centres the camera. Hold A to jump higher.");
-    if (((int)(gtime * 2)) & 1) prompt(SPR_A, 214, 204, "DEPLOY");
+    TXTW(FONT_SMALL, ST_GREY, 28, y + 26, 266, "Blast a goblin to stun it, then flail it. Hold A to jump higher. R re-centres the camera.");
+    if (((int)(gtime * 2)) & 1) prompt(SPR_A, 214, 214, "DEPLOY");
     break;
   }
+#ifdef TRAILER
+  case ST_PLAY: break;   /* clean frames for the trailer */
+#else
   case ST_PLAY: ui_hud(); break;
+#endif
   case ST_PAUSE: {
     ui_hud();
     rect(0, 0, 320, 240, RGBA32(0, 0, 0, 150));
@@ -330,11 +334,11 @@ void ui_state_draw(void) {
     int shown = (int)billShown;
     for (int i = 0; i < billN && i < shown; i++) {
       char m[20]; money(m, billVals[i]);
-      TXT(FONT_SMALL, ST_INK, 32, 52 + i * 13, "%s", billNames[i]);
-      rdpq_text_printf(&(rdpq_textparms_t){.style_id = billVals[i] < 0 ? ST_RED : ST_GREEN, .width = 256, .align = ALIGN_RIGHT}, FONT_SMALL, 32, 52 + i * 13, "%s", m);
+      TXT(FONT_SMALL, ST_INK, 32, 52 + i * 11, "%s", billNames[i]);
+      rdpq_text_printf(&(rdpq_textparms_t){.style_id = billVals[i] < 0 ? ST_RED : ST_GREEN, .width = 256, .align = ALIGN_RIGHT}, FONT_SMALL, 32, 52 + i * 11, "%s", m);
     }
     if (shown > billN) {
-      float y = 56 + billN * 13;
+      float y = 55 + billN * 11;
       rect(32, y - 2, 288, y - 1, RGBA32(0x6a, 0x4a, 0x22, 255));
       rdpq_sync_pipe();
       TXT(FONT_HUD, ST_GOLD, 32, y + 16, "NET");
@@ -342,8 +346,8 @@ void ui_state_draw(void) {
       rdpq_text_printf(&(rdpq_textparms_t){.style_id = ST_GOLD, .width = 256, .align = ALIGN_RIGHT}, FONT_HUD, 32, y + 16, "%s%d,%03d cr", billNet < 0 ? "-" : "", a / 1000, a % 1000);
     }
     if (shown > billN + 1) {
-      TXTW(FONT_SMALL, ST_CYAN, 32, 190, 256, "Manifest check: all three crates are consigned to GOODWILL. Origin stamp: Survey Lot 7. Contents: unlisted.");
-      if (((int)(gtime * 2)) & 1) prompt(SPR_A, 196, 210, "BACK ABOARD");
+      TXTW(FONT_SMALL, ST_CYAN, 32, 180, 256, "Manifest: all three crates consigned to GOODWILL. Origin: Survey Lot 7. Contents: unlisted.");
+      if (((int)(gtime * 2)) & 1) prompt(SPR_A, 196, 216, "BACK ABOARD");
     }
     fade(1 - stateT / 0.5f, RGBA32(0, 0, 0, 0));
     break;

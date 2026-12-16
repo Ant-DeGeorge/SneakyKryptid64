@@ -49,7 +49,7 @@ GOODWILL pays 4,500 cr for three gold crates from Survey Lot 7. Bring them back 
 - 320x240, 16-bit, triple-buffered, with VI anti-alias and de-dither. **Locked at 30 FPS.** All three crate routes held 30 FPS on every sample in ares.
 - **Lighting:** RSP point lights cost about 8 ms per frame here. Instead, each object's ambient colour is computed on the CPU from the nearby work lamps or the emergency beacon. The level uses ambient plus one directional light, and lanterns, screens and eyes are self-lit (N64_Glow).
 - **Skinned budget** (from the asset sweep): characters outside the view frustum are skipped. Caged Jackalopes beyond 18 m aren't drawn. At most 4 skinned characters are drawn besides Graul: the Leshy first, then the nearest Redcaps.
-- **Camera:** the boom is ray-cast against camera-blocking boxes padded by 0.4 m. It has a hard minimum distance of 1.9 m, and when the boom gets short (Graul running at the lens or backed against a wall) it lifts over his head. As a last guard, Graul isn't drawn if the eye ever ends up inside him.
+- **Camera:** the boom is ray-cast against camera-blocking boxes padded by 0.4 m. When something is in the way, the camera first tries to crane up over it, and only pulls in if that fails. It has a hard minimum distance of 1.9 m, and when the boom gets short (Graul running at the lens or backed against a wall) it lifts over his head. As a last guard, Graul isn't drawn if the eye ever ends up inside him.
 - **Animation:** clips are sampled in steps of at most 1/60 s. At 30 FPS, a single 1/30 s step could jump past a short clip's last keyframe and trigger a Tiny3D divide-by-zero.
 - **Audio:** 32 kHz mixer. Music streams from the cart and is VADPCM-compressed. Sound effects are uncompressed and panned by screen side. Everything was synthesised for this demo by `tools/gen_audio.py`.
 - Rumble Pak is supported (jolts when Graul is hurt or knocks out a Redcap).
@@ -83,6 +83,7 @@ The GLBs in `assets/models` are the v0.2 exports after `add_fast64_extras.py`, a
 | `make AUTOPLAY=4` | Walks into the coolant (dunk and respawn) |
 | `make AUTOPLAY=5` | Camera torture test (sprints at the lens into the back wall) |
 | `make AUTOPLAY=6` | Stands at spawn (the worst view, for profiling) |
+| `make AUTOPLAY=n TRAILER=1` | Footage build for trailers: no HUD, Graul can't be hurt, and the menus are held longer |
 | `make SHOW_FPS=1` | FPS overlay plus per-frame CPU timings on ISViewer |
 | `make PERF=n` | Profiling switches (4 = skip the level, 16 = skip skinned characters, 32 = skip shadows, coolant and particles) |
 

@@ -40,6 +40,22 @@ void bot_think(float dt) {
   const WP *route = ROUTES[BOT_ROUTE];
   const WP *w = &route[idx];
   IN.sx = IN.sy = 0; IN.pa = IN.pb = IN.pz = false; IN.holdA = false;
+#ifdef TRAILER
+  /* trailer: once the power is cut, stand and fight the Leshy until it flees */
+  if (R.incident && !R.leshyBeaten && LES.mode != LS_GONE && LES.mode != LS_FLEE && LES.mode != LS_DROP && R.incidentT > 1.5f &&
+      hyp2(LES.b.x - P.x, LES.b.z - P.z) < 7.5f && fabsf(LES.b.y - P.y) < 1.5f) {
+    float lx = LES.b.x - P.x, lz = LES.b.z - P.z, ld = hyp2(lx, lz);
+    float aim = atan2f(lx, lz); bool facing = fabsf(angdiff(R.face, aim)) < 0.45f;
+    float fx = -sinf(R.camYaw), fz = -cosf(R.camYaw), rx = -fz, rz = fx;
+    float want = LES.mode == LS_STAGGER ? 1.6f : 4.5f;
+    float s = ld > want + 0.4f ? 1 : ld < want - 0.8f ? -0.6f : 0.25f;
+    float mx = lx / fmaxf(ld, 1e-3f) * s, mz = lz / fmaxf(ld, 1e-3f) * s;
+    IN.sx = mx * rx + mz * rz; IN.sy = mx * fx + mz * fz;
+    if (LES.mode == LS_STAGGER && ld < 2.8f && facing && R.att <= 0) IN.pb = true;
+    else if (LES.mode != LS_STAGGER && ld < 10 && facing && R.energy >= 25) { zT -= dt; if (zT <= 0) { IN.pz = true; zT = 0.5f; } }
+    return;
+  }
+#endif
   if (w->r < 0) return;
   float dx = w->x - P.x, dz = w->z - P.z, d = hyp2(dx, dz);
   bool yOK = w->y < -50 || P.y > w->y - 0.3f;

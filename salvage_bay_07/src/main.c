@@ -36,7 +36,12 @@ int main(void) {
     input_poll();
 #ifdef AUTOPLAY
     autoT += dt;
-    if (gstate != ST_PLAY && gstate != ST_SPLASH && autoT > 1.6f) { IN.pa = true; autoT = 0; }
+    #ifdef TRAILER
+    float holdT = gstate == ST_TITLE ? 9.0f : gstate == ST_BRIEF ? 4.0f : gstate == ST_STINGER ? 14.0f : 3.0f;
+#else
+    float holdT = 1.6f;
+#endif
+    if (gstate != ST_PLAY && gstate != ST_SPLASH && autoT > holdT) { IN.pa = true; autoT = 0; }
     if (gstate == ST_SPLASH && autoT > 1.0f) { IN.pstart = true; autoT = 0; }
     if (gstate != lastState) { debugf("STATE %d -> %d t=%.1f crates=%d order=%d,%d,%d hp=%d dunk=%d critters=%d kos=%d leshy=%d\n", lastState, gstate, R.t, R.crates, R.order[0], R.order[1], R.order[2], R.hp, R.dunk, R.critters, R.kos, R.leshyBeaten); lastState = gstate; }
 #endif
