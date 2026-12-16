@@ -1,0 +1,5 @@
+build/
+filesystem/
+SK64_Autoplay*.z64
+*.elf
+*.dfs
